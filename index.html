@@ -11,9 +11,21 @@ const clean=w=>({
   mastery:String(w.mastery||w['Mastery Level']||''),
   difficulty:String(w.difficulty||w['Difficulty Level']||''),
   language:String(w.language||w.Language||'')
-});
-let words=[],order=[],index=0,flipped=false,missed=new Set(JSON.parse(localStorage.getItem('ewq-missed')||'[]')),quiz=[],qi=0,correct=0,answered=false;
-function saveMissed(){localStorage.setItem('ewq-missed',JSON.stringify([...missed]));renderReview()}
+});function safeGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+let words=[],order=[],index=0,flipped=false,missed=new Set(JSON.parse(safeGet('ewq-missed')||'[]')),quiz=[],qi=0,correct=0,answered=false;
+function saveMissed(){safeSet('ewq-missed'),JSON.stringify([...missed]));renderReview()}
 function load(data,source){words=data.map(clean).filter(w=>w.name&&w.meaning.length);order=words.map((_,i)=>i);index=0;flipped=false;$('count').textContent=words.length;$('origin').textContent=source;renderCard();renderLibrary();renderReview();$('notice').textContent=words.length?`已載入 ${words.length} 個單字（${source}）。`:'沒有可用單字，請檢查 Name 和 Meaning 欄位。'}
 function renderCard(){const w=words[order[index]];$('position').textContent=words.length?`${index+1} / ${words.length}`:'0 / 0';$('cardFace').innerHTML=!w?'<strong>Welcome!</strong><p>請先同步 Notion 或匯入 CSV</p>':flipped?`<div class="definition">${w.meaning.map(m=>`<div>• ${esc(m)}</div>`).join('')}<p>${esc(w.translation)}</p><small>${esc(w.pos)}</small><p><em>${esc(w.example)}</em></p></div>`:`<strong>${esc(w.name)}</strong><p>${esc(w.pos)}</p>`}
 function step(n){if(!words.length)return;index=(index+n+words.length)%words.length;flipped=false;renderCard()}
